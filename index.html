@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Resizable Layout Panel</title>
+  <script src="ResizableLayoutPanel.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+
+    .wrapper {
+      height: 100%;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    resizable-layout-panel {
+      height: 400px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <h2>Horizontal Layout</h2>
+  <resizable-layout-panel
+    direction="horizontal"
+    numberofresizablepanels="3">
+  </resizable-layout-panel>
+
+  <br><br>
+
+  <h2>Vertical Layout</h2>
+  <resizable-layout-panel
+    direction="vertical"
+    numberofresizablepanels="4">
+  </resizable-layout-panel>
+</div>
+
+</body>
+</html>
