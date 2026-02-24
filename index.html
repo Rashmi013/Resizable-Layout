@@ -18,27 +18,72 @@
     }
 
     resizable-layout-panel {
-      height: 400px;
+      height: 300px;
+      display: block;
+      margin-top: 10px;
     }
+
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    #info {
+      margin-top: 8px;
+      color: red;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
   </style>
 </head>
 <body>
 
 <div class="wrapper">
-  <h2>Horizontal Layout</h2>
+
+  <div class="controls">
+    <label>Panels: </label>
+    <input type="number" id="panelCount" min="2" max="10" value="3">
+    
+    <label>Direction: </label>
+    <select id="direction">
+      <option value="horizontal">Horizontal</option>
+      <option value="vertical">Vertical</option>
+    </select>
+
+    <button onclick="applyLayout()">Apply</button>
+    <div id="info"></div>
+  </div>
+
   <resizable-layout-panel
+    id="layout"
     direction="horizontal"
     numberofresizablepanels="3">
   </resizable-layout-panel>
 
-  <br><br>
-
-  <h2>Vertical Layout</h2>
-  <resizable-layout-panel
-    direction="vertical"
-    numberofresizablepanels="4">
-  </resizable-layout-panel>
 </div>
+
+<script>
+  function applyLayout() {
+    const input = document.getElementById("panelCount");
+    let count = parseInt(input.value);
+    const dir = document.getElementById("direction").value;
+    const layout = document.getElementById("layout");
+    const info = document.getElementById("info");
+
+    let clamped = count;
+    if (count > 5) clamped = 5;
+    if (count < 2) clamped = 2;
+
+    layout.setAttribute("numberofresizablepanels", clamped);
+    layout.setAttribute("direction", dir);
+
+    if (count !== clamped) {
+      info.textContent = `Clamp applied: value adjusted to ${clamped} (allowed range: 2–5).`;
+    } else {
+      info.textContent = `Panels set to ${clamped} successfully.`;
+    }
+  }
+</script>
 
 </body>
 </html>
