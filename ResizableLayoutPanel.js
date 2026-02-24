@@ -2,7 +2,6 @@ class ResizableLayoutPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-
     this.dragData = null;
     this.minSize = 50;
   }
@@ -39,27 +38,25 @@ class ResizableLayoutPanel extends HTMLElement {
         }
 
         .container {
-          display: flex;
+          position: relative;
           width: 100%;
           height: 100%;
-          flex-direction: ${direction === "vertical" ? "column" : "row"};
         }
 
         .panel {
-          flex: 1;
-          min-width: 50px;
-          min-height: 50px;
+          position: absolute;
           background: #f9f9f9;
           display: flex;
           align-items: center;
           justify-content: center;
           font-family: sans-serif;
+          border: 1px solid #eee;
         }
 
         .divider {
+          position: absolute;
           background: #ddd;
-          ${direction === "vertical" ? "height: 6px; cursor: row-resize;" : "width: 6px; cursor: col-resize;"}
-          flex-shrink: 0;
+          z-index: 10;
         }
 
         .divider:hover {
@@ -77,14 +74,19 @@ class ResizableLayoutPanel extends HTMLElement {
     container.innerHTML = "";
 
     const sizes = Array(this.panelCount).fill(100 / this.panelCount);
-
     this.panels = [];
+    this.dividers = [];
+
+    let offset = 0;
 
     for (let i = 0; i < this.panelCount; i++) {
       const panel = document.createElement("div");
       panel.classList.add("panel");
       panel.textContent = `Panel ${i + 1}`;
-      panel.style.flexBasis = sizes[i] + "%";
+
+      this.setPanelPosition(panel, offset, sizes[i]);
+      offset += sizes[i];
+
       this.panels.push(panel);
       container.appendChild(panel);
 
@@ -92,9 +94,45 @@ class ResizableLayoutPanel extends HTMLElement {
         const divider = document.createElement("div");
         divider.classList.add("divider");
         divider.dataset.index = i;
+
+        this.setDividerPosition(divider, offset);
+
         divider.addEventListener("mousedown", this.onDragStart.bind(this));
+        this.dividers.push(divider);
         container.appendChild(divider);
       }
+    }
+  }
+
+  setPanelPosition(panel, startPercent, sizePercent) {
+    if (this.direction === "horizontal") {
+      panel.style.left = startPercent + "%";
+      panel.style.width = sizePercent + "%";
+      panel.style.top = "0";
+      panel.style.height = "100%";
+    } else {
+      panel.style.top = startPercent + "%";
+      panel.style.height = sizePercent + "%";
+      panel.style.left = "0";
+      panel.style.width = "100%";
+    }
+  }
+
+  setDividerPosition(divider, percent) {
+    if (this.direction === "horizontal") {
+      divider.style.left = percent + "%";
+      divider.style.top = "0";
+      divider.style.width = "6px";
+      divider.style.height = "100%";
+      divider.style.cursor = "col-resize";
+      divider.style.transform = "translateX(-3px)";
+    } else {
+      divider.style.top = percent + "%";
+      divider.style.left = "0";
+      divider.style.height = "6px";
+      divider.style.width = "100%";
+      divider.style.cursor = "row-resize";
+      divider.style.transform = "translateY(-3px)";
     }
   }
 
@@ -116,30 +154,43 @@ class ResizableLayoutPanel extends HTMLElement {
     if (!this.dragData) return;
 
     const currentPos = this.direction === "vertical" ? e.clientY : e.clientX;
-    const delta = currentPos - this.dragData.startPos;
+    const deltaPx = currentPos - this.dragData.startPos;
+    const deltaPercent = (deltaPx / this.dragData.containerSize) * 100;
 
     const index = this.dragData.index;
-    const containerSize = this.dragData.containerSize;
 
     const panelA = this.panels[index];
     const panelB = this.panels[index + 1];
 
-    const sizeA = panelA.getBoundingClientRect()[this.direction === "vertical" ? "height" : "width"];
-    const sizeB = panelB.getBoundingClientRect()[this.direction === "vertical" ? "height" : "width"];
+    const sizeA = parseFloat(panelA.style[this.direction === "vertical" ? "height" : "width"]);
+    const sizeB = parseFloat(panelB.style[this.direction === "vertical" ? "height" : "width"]);
 
-    const newSizeA = sizeA + delta;
-    const newSizeB = sizeB - delta;
+    const newA = sizeA + deltaPercent;
+    const newB = sizeB - deltaPercent;
 
-    if (newSizeA < this.minSize || newSizeB < this.minSize) return;
+    const minPercent = (this.minSize / this.dragData.containerSize) * 100;
+    if (newA < minPercent || newB < minPercent) return;
 
-    const percentA = (newSizeA / containerSize) * 100;
-    const percentB = (newSizeB / containerSize) * 100;
+    panelA.style[this.direction === "vertical" ? "height" : "width"] = newA + "%";
+    panelB.style[this.direction === "vertical" ? "height" : "width"] = newB + "%";
 
-    panelA.style.flexBasis = percentA + "%";
-    panelB.style.flexBasis = percentB + "%";
-
+    this.updateLayout();
     this.dragData.startPos = currentPos;
   };
+
+  updateLayout() {
+    let offset = 0;
+
+    this.panels.forEach((panel, i) => {
+      const size = parseFloat(panel.style[this.direction === "vertical" ? "height" : "width"]);
+      this.setPanelPosition(panel, offset, size);
+      offset += size;
+
+      if (this.dividers[i]) {
+        this.setDividerPosition(this.dividers[i], offset);
+      }
+    });
+  }
 
   onDragEnd = () => {
     this.dragData = null;
